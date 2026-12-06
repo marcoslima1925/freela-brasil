@@ -50,6 +50,84 @@
     <div class="hero-orbit orbit-two"></div>
   </section>
 
+<section class="section-block" id="freelaModules">
+  <div class="sectionhead">
+    <div>
+      <span class="section-kicker">NOSSO ECOSSISTEMA</span>
+      <h2>Conheça o Freela Brasil</h2>
+    </div>
+  </div>
+
+  <div class="freela-modules">
+
+    <a href="./index.html" class="module-card">
+      <span>💼</span>
+      <strong>Freela Trabalho</strong>
+      <small>Vagas e oportunidades</small>
+    </a>
+
+    <a href="./comercio.html" class="module-card">
+      <span>🛒</span>
+      <strong>Freela Comércio</strong>
+      <small>Lojas, alimentos e produtos</small>
+    </a>
+
+    <a href="#" class="module-card" onclick="alert('Freela Pay: módulo em integração.');return false;">
+      <span>💳</span>
+      <strong>Freela Pay</strong>
+      <small>Soluções de pagamento</small>
+    </a>
+
+    <a href="#" class="module-card" onclick="alert('Freela Entregas: módulo em integração.');return false;">
+      <span>🚚</span>
+      <strong>Freela Entregas</strong>
+      <small>Entregadores e empresas</small>
+    </a>
+
+    <a href="#" class="module-card" onclick="alert('Freela Jogos: módulo em integração.');return false;">
+      <span>🎮</span>
+      <strong>Freela Jogos</strong>
+      <small>Entretenimento</small>
+    </a>
+
+    <a href="#" class="module-card" onclick="alert('Freela Distribuidor: módulo em integração.');return false;">
+      <span>📦</span>
+      <strong>Freela Distribuidor</strong>
+      <small>Fabricantes e revendedores</small>
+    </a>
+
+  </div>
+</section>
+
+<style>
+.freela-modules {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.module-card {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:17px 13px;
+  background:white;
+  border:1px solid #eee8fa;
+  border-radius:15px;
+  text-decoration:none;
+  color:#292238;
+}
+.module-card span {
+  font-size:28px;
+}
+.module-card strong {
+  font-size:14px;
+}
+.module-card small {
+  color:#777;
+  font-size:12px;
+}
+</style>
+  
   <section class="searchbox">
     <div class="search-symbol">⌕</div>
 
