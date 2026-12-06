@@ -273,34 +273,112 @@ if(publishBottom){
 publishBottom.onclick=()=>showModal("Divulgar serviço",publishForm);
 }
 
-function assistantReply(message){
-const m=normalize(message);
 
-if(m.includes("curriculo")){
-return "Vamos preparar seu currículo! Conte sua experiência, sua profissão, seus cursos e sua cidade. Posso ajudar a organizar tudo em um rascunho.";
-}
+function assistantReply(message, state){
+  const text = message.toLowerCase().trim();
 
-if(m.includes("vaga")||m.includes("trabalho")||m.includes("emprego")){
-return "Vamos organizar sua busca por trabalho. Me conte sua profissão, sua experiência, sua cidade e os horários disponíveis. As oportunidades desta versão ainda são exemplos, não vagas reais.";
-}
+  if(!state.flow){
+    if(/curr[ií]culo/.test(text)){
+      state.flow = "curriculo";
+      state.step = 0;
+      state.answers = [];
+      return "Vamos preparar seu currículo! Qual profissão ou função você procura?";
+    }
 
-if(m.includes("entregador")||m.includes("entrega")||m.includes("motoboy")){
-return "Entendi que você procura trabalho como entregador. Você trabalha com moto, bicicleta ou carro? Em qual cidade ou região deseja trabalhar? Vou ajudar a organizar sua busca.";
-}
+    if(/entregador|entrega|motoboy|motorista/.test(text)){
+      state.flow = "entregas";
+      state.step = 0;
+      state.answers = [];
+      return "Vamos encontrar oportunidades em entregas. Qual veículo você utiliza: moto, carro, bicicleta ou outro?";
+    }
 
-if(m.includes("proposta")||m.includes("cliente")){
-return "Vamos preparar uma proposta para seu cliente. Qual serviço você oferece, qual o prazo e quanto pretende cobrar?";
-}
+    if(/servi[cç]o|divulgar|cliente|trabalhar por conta/.test(text)){
+      state.flow = "servicos";
+      state.step = 0;
+      state.answers = [];
+      return "Vamos divulgar seu serviço! Qual serviço você oferece?";
+    }
 
-if(m.includes("preco")||m.includes("orcamento")){
-return "Para calcular um orçamento, precisamos considerar materiais, deslocamento, tempo e dificuldade do serviço. Qual serviço você deseja oferecer?";
-}
+    if(/com[eé]rcio|loja|vender|produto/.test(text)){
+      state.flow = "comercio";
+      state.step = 0;
+      state.answers = [];
+      return "Vamos organizar sua ideia de venda. Quais produtos você pretende vender?";
+    }
 
-if(m.includes("golpe")||m.includes("seguranca")||m.includes("suspeita")){
-return "Proteja seus dados: não pague para garantir uma vaga e nunca compartilhe senhas ou códigos de confirmação. Confira as propostas antes de responder.";
-}
+    if(/golpe|fraude|suspeita|senha|c[oó]digo/.test(text)){
+      return "Atenção: nunca informe senhas ou códigos de confirmação. Desconfie de quem cobra para garantir uma vaga. Verifique a empresa antes de enviar documentos ou fazer pagamentos.";
+    }
 
-return "Estou aqui para ajudar. Podemos conversar sobre trabalho, currículo, oportunidades, divulgação de serviços, clientes e orçamentos. Conte o que você precisa.";
+    if(/vaga|emprego|trabalho|servi[cç]o/.test(text)){
+      state.flow = "vagas";
+      state.step = 0;
+      state.answers = [];
+      return "Vamos procurar uma oportunidade adequada. Qual profissão ou tipo de trabalho você procura?";
+    }
+
+    return "Olá! Sou o assistente do Freela Brasil. Posso ajudar com vagas de trabalho, currículo, entregas, divulgação de serviços e Freela Comércio. Por onde gostaria de começar?";
+  }
+
+  
+const questions = {
+  vagas: [
+    "Em qual cidade e estado você mora?",
+    "Você já trabalhou nessa área? Conte um pouco da sua experiência.",
+    "Qual horário você prefere: manhã, tarde, noite ou qualquer horário?"
+  ],
+  curriculo: [
+    "Em qual cidade você mora?",
+    "Quais experiências profissionais você já teve?",
+    "Você possui cursos, certificados ou habilidades que gostaria de incluir?"
+  ],
+  entregas: [
+    "Em qual cidade ou região você pretende trabalhar?",
+    "Você já trabalhou com entregas?",
+    "Qual sua disponibilidade: manhã, tarde, noite ou integral?"
+  ],
+  servicos: [
+    "Em qual cidade ou região você atende?",
+    "Você já tem experiência e ferramentas para realizar esse serviço?",
+    "Qual preço costuma cobrar ou como gostaria de combinar o orçamento?"
+  ],
+  comercio: [
+    "Em qual cidade você está?",
+    "Você já tem fornecedor e estoque ou pretende trabalhar com um parceiro?",
+    "Como pretende entregar os produtos aos clientes?"
+  ]
+};
+  
+
+  const flowQuestions = questions[state.flow];
+
+  if(!flowQuestions){
+    state.flow = null;
+    state.step = 0;
+    state.answers = [];
+    return "Vamos começar novamente. Você quer ajuda com emprego, currículo, entregas, serviços ou comércio?";
+  }
+
+  state.answers.push(message);
+  state.step++;
+
+  if(state.step < flowQuestions.length){
+    return flowQuestions[state.step - 1];
+  }
+
+  const result = state.answers.map((answer, index) =>
+    (index + 1) + ". " + answer
+  ).join("\n");
+
+  const completedFlow = state.flow;
+  state.flow = null;
+  state.step = 0;
+  state.answers = [];
+
+  return "Obrigado pelas informações! Aqui está seu resumo:\n\n" +
+    result +
+    "\n\nCom essas informações podemos orientar seus próximos passos. " +
+    "Lembre-se: as respostas ainda não consultam vagas reais nem substituem uma IA conectada.";
 }
 
 function openAssistant(initialMessage=""){
@@ -340,6 +418,11 @@ A conexão com uma IA online será configurada depois.
 const input=document.querySelector("#assistantInput");
 const messages=document.querySelector("#chatMessages");
 const send=document.querySelector("#assistantSend");
+  const assistantState={
+  flow:null,
+  step:0,
+  answers:[]
+};
 
 if(!input||!messages||!send)return;
 
@@ -354,7 +437,7 @@ messages.appendChild(user);
 
 const reply=document.createElement("div");
 reply.className="chat-bubble bot";
-reply.textContent=assistantReply(value);
+reply.textContent=assistantReply(value,assistantState);
 messages.appendChild(reply);
 
 input.value="";
