@@ -362,7 +362,7 @@ const questions = {
   state.answers.push(message);
   state.step++;
 
-  if(state.step < flowQuestions.length){
+  if(state.step <= flowQuestions.length){
     return flowQuestions[state.step - 1];
   }
 
