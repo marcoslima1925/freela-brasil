@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "freela-brasil-v4";
+const CACHE_NAME = "freela-brasil-v5";
 
 const FILES_TO_CACHE = [
   "./",
