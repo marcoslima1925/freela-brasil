@@ -1,12 +1,13 @@
 
-const CACHE_NAME = "freela-brasil-v2";
+const CACHE_NAME = "freela-brasil-v3";
 
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./comercio.html"
 ];
 
 // Instala a nova versão e guarda os arquivos principais
