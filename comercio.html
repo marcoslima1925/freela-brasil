@@ -73,8 +73,8 @@ footer{text-align:center;padding:25px;color:#777}
 <section style="background:#f1ecfb;border:1px solid #ded5f3;border-radius:14px;padding:16px;margin:22px 0">
 <h2>🏭 Área de fornecedores e revendedores</h2>
 <p>Quer fornecer produtos ou montar sua loja no Freela Comércio? Conheça a área demonstrativa de fornecedores e revendedores.</p>
-<a href="https://marcoslima1925.github.io/freela-comercio/" style="display:inline-block;background:#5526c9;color:#fff;text-decoration:none;padding:12px 16px;border-radius:9px;font-weight:bold">Acessar área de negócios</a>
-<p style="font-size:12px;color:#756b83">A área está em publicação. Cadastros, pedidos, pagamentos e estoque ainda não são processados online.</p>
+<a href="#authBox" style="display:inline-block;background:#5526c9;color:#fff;text-decoration:none;padding:12px 16px;border-radius:9px;font-weight:bold">Entrar para acessar área de negócios</a>
+<p style="font-size:12px;color:#756b83">A área de negócios está nesta página. A publicação de produtos depende da aprovação do perfil de fabricante ou fornecedor.</p>
 </section>
 </main>
 
@@ -98,7 +98,7 @@ async function loadProducts(){const {data,error}=await db.from("products").selec
 function add(id){const p=productsData.find(x=>x.id===id);if(!p)return;const old=cart.find(x=>x.id===id);if(old){if(old.qty>=p.stock_quantity){alert("Limite do estoque atingido.");return;}old.qty++;}else cart.push({id:p.id,name:p.name,price:Number(p.price),qty:1,stock:p.stock_quantity});updateCart();}
 function change(id,n){const p=cart.find(x=>x.id===id);if(!p)return;p.qty+=n;if(p.qty<=0)cart=cart.filter(x=>x.id!==id);else if(p.qty>p.stock){p.qty=p.stock;alert("Limite do estoque atingido.");}updateCart();}
 function updateCart(){$("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="cart-item"><span>'+escapeHtml(p.name)+'<br>R$ '+money(p.price)+' x '+p.qty+'</span><span><button data-less="'+p.id+'">−</button> '+p.qty+' <button data-more="'+p.id+'">+</button></span></div>').join(""):"Seu carrinho está vazio.";$("total").textContent=money(cart.reduce((s,p)=>s+p.price*p.qty,0));$("cartItems").querySelectorAll("[data-less]").forEach(b=>b.onclick=()=>change(b.dataset.less,-1));$("cartItems").querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>change(b.dataset.more,1));}
-async function refreshAuth(){const {data:{session}}=await db.auth.getSession();user=session&&session.user?session.user:null;$("authBox").style.display=user?"none":"block";$("userBox").style.display=user?"block":"none";if(user){$("userEmail").textContent=user.email;await loadProducts();}else status("Entre com sua conta para ver o catálogo online.",false);}
+async function refreshAuth(){const {data:{session}}=await db.auth.getSession();user=session&&session.user?session.user:null;$("authBox").style.display=user?"none":"block";$("userBox").style.display=user?"block":"none";if(user){$("userEmail").textContent=user.email;status("Conta conectada. Catálogo online disponível.",false);}else status("Catálogo público: entre para solicitar pedidos ou acessar sua área.",false);await loadProducts();}
 $("login").onclick=async()=>{const r=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("authMessage").textContent=r.error?r.error.message:"Login realizado.";if(!r.error)await refreshAuth();};
 $("signup").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6){$("authMessage").textContent="Informe e-mail válido e senha de pelo menos 6 caracteres.";return;}const r=await db.auth.signUp({email,password});$("authMessage").textContent=r.error?r.error.message:(r.data.session?"Conta criada.":"Conta criada. Confirme o e-mail para entrar.");if(r.data.session){user=r.data.user;await refreshAuth();}};
 $("logout").onclick=async()=>{await db.auth.signOut();cart=[];updateCart();await refreshAuth();};
