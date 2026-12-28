@@ -41,9 +41,9 @@ footer{text-align:center;padding:25px;color:#777}
 
 <main>
 <div class="notice" role="note" style="background:#fff8e9;border:1px solid #f2dfb8;color:#76552a;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.45;margin:0 0 16px">
-<strong>Versão demonstrativa:</strong> os produtos e preços exibidos são exemplos. O pedido é gerado neste aparelho para conferência e ainda não é enviado automaticamente a uma loja nem processa pagamento.
+<strong>Catálogo conectado:</strong> somente produtos ativos cadastrados no banco serão exibidos. Pedidos são solicitações sujeitas à confirmação do fornecedor; pagamento não é processado nesta versão.
 </div>
-<input class="search" id="search" placeholder="🔎 Pesquisar produtos..." oninput="render()">
+<div id="authBox" style="background:white;padding:16px;border-radius:14px;margin-bottom:16px"><h2>Entrar no Freela Comércio</h2><input id="email" type="email" placeholder="E-mail"><input id="password" type="password" placeholder="Senha (mínimo 6 caracteres)"><button id="login" type="button" style="background:#5526c9;color:white;padding:12px;border:0;border-radius:9px">Entrar</button> <button id="signup" type="button" style="padding:12px;border:0;border-radius:9px">Criar conta</button><p id="authMessage"></p></div><div id="userBox" style="display:none;background:white;padding:12px;border-radius:12px;margin-bottom:14px"><span id="userEmail"></span> <button id="logout" type="button">Sair</button><p><button id="resellerRole" type="button">Ativar perfil de revendedor</button> <button id="supplierRole" type="button">Solicitar perfil de fabricante</button></p><p id="roleMessage"></p></div><p id="backendStatus" style="font-size:13px"></p><input class="search" id="search" placeholder="🔎 Pesquisar produtos..." oninput="render()">
 
 <h2>Categorias</h2>
 <div class="categories" id="categories"></div>
@@ -66,7 +66,7 @@ footer{text-align:center;padding:25px;color:#777}
 <option value="Entrega">Receber em casa</option>
 <option value="Retirada">Retirar na loja</option>
 </select>
-<button onclick="finishOrder()">GERAR MEU PEDIDO</button>
+<button id="checkout" type="button">ENVIAR SOLICITAÇÃO DE PEDIDO</button>
 <div id="orderResult"></div>
 </section>
 
@@ -83,118 +83,31 @@ Freela Comércio — Uma solução Freela Brasil.
 </footer>
 
 <script>
-const productsData=[
-{name:"Arroz 5kg",price:25.90,cat:"Mercearia",emoji:"🍚"},
-{name:"Feijão 1kg",price:8.90,cat:"Mercearia",emoji:"🫘"},
-{name:"Açúcar 1kg",price:5.49,cat:"Mercearia",emoji:"🍬"},
-{name:"Óleo 900ml",price:7.99,cat:"Mercearia",emoji:"🫗"},
-{name:"Leite 1L",price:5.29,cat:"Laticínios",emoji:"🥛"},
-{name:"Queijo",price:12.90,cat:"Laticínios",emoji:"🧀"},
-{name:"Pão",price:9.90,cat:"Padaria",emoji:"🍞"},
-{name:"Bolo",price:18.90,cat:"Padaria",emoji:"🎂"},
-{name:"Maçã 1kg",price:8.99,cat:"Hortifruti",emoji:"🍎"},
-{name:"Banana 1kg",price:6.99,cat:"Hortifruti",emoji:"🍌"},
-{name:"Frango 1kg",price:14.90,cat:"Carnes",emoji:"🍗"},
-{name:"Carne 1kg",price:34.90,cat:"Carnes",emoji:"🥩"}
-];
-
+const SUPABASE_URL="https://tdzifmldxawkzmkpnwwc.supabase.co";
+const SUPABASE_KEY="sb_publishable_T3Y2pmPDy_hehTFkQ3Nmow_FmZt1SUA";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let productsData=[],cart=[],user=null;
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function status(text,isError){const e=$("backendStatus");e.textContent=text;e.style.color=isError?"#a22":"#246b3c";}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function categories(){const cats=["Todos",...new Set(productsData.map(p=>p.category||"Outros"))];$("categories").innerHTML=cats.map(c=>'<button type="button" class="'+(category===c?"active":"")+'" data-cat="'+escapeHtml(c)+'">'+escapeHtml(c)+'</button>').join("");$("categories").querySelectorAll("button").forEach(b=>b.onclick=()=>{category=b.dataset.cat;categories();render();});}
 let category="Todos";
-let cart=[];
-
-const money=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:2});
-
-function render(){
-const term=document.getElementById("search").value.toLowerCase();
-const list=productsData.filter(p=>
-(category==="Todos"||p.cat===category)&&p.name.toLowerCase().includes(term)
-);
-document.getElementById("products").innerHTML=list.map(p=>`
-<div class="product">
-<div class="emoji">${p.emoji}</div>
-<h3>${p.name}</h3>
-<div class="price">R$ ${money(p.price)}</div>
-<button onclick="add('${p.name}')">Adicionar ao carrinho</button>
-</div>`).join("")||"Nenhum produto encontrado.";
-}
-
-function categories(){
-const cats=["Todos",...new Set(productsData.map(p=>p.cat))];
-document.getElementById("categories").innerHTML=cats.map(c=>
-`<button class="${category===c?'active':''}" onclick="choose('${c}')">${c}</button>`
-).join("");
-}
-
-function choose(c){category=c;categories();render()}
-
-function add(name){
-const item=cart.find(p=>p.name===name);
-if(item)item.qty++;
-else cart.push({name,price:productsData.find(p=>p.name===name).price,qty:1});
-updateCart();
-}
-
-function change(name,amount){
-const item=cart.find(p=>p.name===name);
-if(!item)return;
-item.qty+=amount;
-cart=cart.filter(p=>p.qty>0);
-updateCart();
-}
-
-function updateCart(){
-document.getElementById("cartItems").innerHTML=cart.length?
-cart.map(p=>`
-<div class="cart-item">
-<span>${p.name}<br>R$ ${money(p.price)} x ${p.qty}</span>
-<span>
-<button onclick="change('${p.name}',-1)">−</button>
-${p.qty}
-<button onclick="change('${p.name}',1)">+</button>
-</span>
-</div>`).join(""):"Seu carrinho está vazio.";
-
-document.getElementById("total").textContent=money(
-cart.reduce((s,p)=>s+p.price*p.qty,0)
-);
-}
-
-function finishOrder(){
-if(!cart.length){alert("Adicione produtos ao carrinho.");return}
-const name=document.getElementById("customer").value.trim();
-const phone=document.getElementById("phone").value.trim();
-const address=document.getElementById("address").value.trim();
-if(!name||!phone){alert("Informe seu nome e telefone.");return}
-
-const total=cart.reduce((s,p)=>s+p.price*p.qty,0);
-const order=`PEDIDO - FREELA COMÉRCIO
-Cliente: ${name}
-Telefone: ${phone}
-Endereço: ${address||"Retirada"}
-Modalidade: ${document.getElementById("delivery").value}
-
-${cart.map(p=>p.qty+"x "+p.name+" - R$ "+money(p.price*p.qty)).join("\n")}
-
-TOTAL: R$ ${money(total)}`;
-
-const result=document.getElementById("orderResult");
-result.style.display="block";
-result.textContent=order+"\n\nPedido gerado. Copie o resumo para enviar à loja.";
-const copy=document.createElement("button");
-copy.textContent="COPIAR PEDIDO";
-copy.onclick=()=>{
-if(navigator.clipboard){
-navigator.clipboard.writeText(order).then(()=>alert("Pedido copiado!"));
-}else{
-alert("Selecione e copie o resumo do pedido.");
-}
-};
-result.appendChild(document.createElement("br"));
-result.appendChild(copy);
-}
-
-categories();
-render();
-updateCart();
+function render(){const term=$("search").value.toLowerCase();const list=productsData.filter(p=>(category==="Todos"||(p.category||"Outros")===category)&&(p.name||"").toLowerCase().includes(term));$("products").innerHTML=list.map(p=>'<div class="product">'+(p.image_url?'<img src="'+escapeHtml(p.image_url)+'" alt="" style="width:100%;height:110px;object-fit:cover;border-radius:9px">':'<div class="emoji">📦</div>')+'<h3>'+escapeHtml(p.name)+'</h3><small>'+escapeHtml(p.category||"")+'</small><div class="price">R$ '+money(p.price)+'</div><small>Estoque: '+p.stock_quantity+'</small><button type="button" data-add="'+p.id+'">Adicionar ao carrinho</button></div>').join("")||"Nenhum produto ativo encontrado."; $("products").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>add(b.dataset.add));}
+async function loadProducts(){const {data,error}=await db.from("products").select("id,name,description,category,price,stock_quantity,image_url,owner_id").eq("status","active").gt("stock_quantity",0).order("created_at",{ascending:false}).limit(100);if(error){status("Não foi possível carregar o catálogo: "+error.message,true);return;}productsData=data||[];categories();render();status(productsData.length+" produto(s) ativo(s) carregado(s) do banco de dados.",false);}
+function add(id){const p=productsData.find(x=>x.id===id);if(!p)return;const old=cart.find(x=>x.id===id);if(old){if(old.qty>=p.stock_quantity){alert("Limite do estoque atingido.");return;}old.qty++;}else cart.push({id:p.id,name:p.name,price:Number(p.price),qty:1,stock:p.stock_quantity});updateCart();}
+function change(id,n){const p=cart.find(x=>x.id===id);if(!p)return;p.qty+=n;if(p.qty<=0)cart=cart.filter(x=>x.id!==id);else if(p.qty>p.stock){p.qty=p.stock;alert("Limite do estoque atingido.");}updateCart();}
+function updateCart(){$("cartItems").innerHTML=cart.length?cart.map(p=>'<div class="cart-item"><span>'+escapeHtml(p.name)+'<br>R$ '+money(p.price)+' x '+p.qty+'</span><span><button data-less="'+p.id+'">−</button> '+p.qty+' <button data-more="'+p.id+'">+</button></span></div>').join(""):"Seu carrinho está vazio.";$("total").textContent=money(cart.reduce((s,p)=>s+p.price*p.qty,0));$("cartItems").querySelectorAll("[data-less]").forEach(b=>b.onclick=()=>change(b.dataset.less,-1));$("cartItems").querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>change(b.dataset.more,1));}
+async function refreshAuth(){const {data:{session}}=await db.auth.getSession();user=session&&session.user?session.user:null;$("authBox").style.display=user?"none":"block";$("userBox").style.display=user?"block":"none";if(user){$("userEmail").textContent=user.email;await loadProducts();}else status("Entre com sua conta para ver o catálogo online.",false);}
+$("login").onclick=async()=>{const r=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("authMessage").textContent=r.error?r.error.message:"Login realizado.";if(!r.error)await refreshAuth();};
+$("signup").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<6){$("authMessage").textContent="Informe e-mail válido e senha de pelo menos 6 caracteres.";return;}const r=await db.auth.signUp({email,password});$("authMessage").textContent=r.error?r.error.message:(r.data.session?"Conta criada.":"Conta criada. Confirme o e-mail para entrar.");if(r.data.session){user=r.data.user;await db.from("profiles").upsert({id:user.id,display_name:email.split("@")[0]});await refreshAuth();}};
+$("logout").onclick=async()=>{await db.auth.signOut();cart=[];updateCart();await refreshAuth();};
+$("search").addEventListener("input",render);
+$("checkout").onclick=async()=>{if(!user){alert("Entre na sua conta.");return;}if(!cart.length){alert("Adicione produtos ao carrinho.");return;}const r=await db.rpc("place_order_request",{p_items:cart.map(p=>({product_id:p.id,quantity:p.qty}))});if(r.error){$("orderResult").style.display="block";$("orderResult").textContent="Não foi possível registrar o pedido: "+r.error.message;return;}const id=r.data;cart=[];updateCart();$("orderResult").style.display="block";$("orderResult").textContent="Solicitação registrada! Pedido "+id+". Aguarde a confirmação do fornecedor. Nenhum pagamento foi processado."};
+$("resellerRole").onclick=async()=>{if(!user)return;const r=await db.from("user_roles").insert({user_id:user.id,role:"reseller",status:"active"});$("roleMessage").textContent=r.error&&r.error.code!=="23505"?r.error.message:"Perfil de revendedor ativo. Você pode solicitar pedidos.";};
+$("supplierRole").onclick=async()=>{if(!user)return;const r=await db.from("user_roles").insert({user_id:user.id,role:"manufacturer",status:"pending"});$("roleMessage").textContent=r.error&&r.error.code!=="23505"?r.error.message:"Solicitação de fabricante enviada para análise. A publicação depende de aprovação.";};
+db.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
+refreshAuth();updateCart();
 </script>
 </body>
 </html>
