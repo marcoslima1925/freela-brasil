@@ -1,0 +1,36 @@
+name: Validate Freela Comercio
+on:
+  push:
+    paths:
+      - 'comercio.html'
+      - '.github/workflows/validate-commerce.yml'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Extract inline JavaScript and validate HTML references
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("comercio.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline JavaScript found in comercio.html")
+          Path("/tmp/comercio-inline.js").write_text("\n".join(scripts), encoding="utf-8")
+          ids = set(re.findall(r'\bid="([^"]+)"', html))
+          refs = set(re.findall(r'\$\("([^"]+)"\)', "\n".join(scripts)))
+          missing = sorted(refs - ids)
+          if missing:
+              raise SystemExit("Missing HTML element IDs: " + ", ".join(missing))
+          print("HTML IDs checked:", len(refs), "- no missing references")
+          PY
+          node --check /tmp/comercio-inline.js
