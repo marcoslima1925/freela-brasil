@@ -30,15 +30,15 @@ jobs:
         run: |
           python3 - <<'PY'
           import re
+          import subprocess
           from pathlib import Path
           for filename in ("index.html", "comercio.html"):
               html = Path(filename).read_text(encoding="utf-8")
-              scripts = re.findall(r'<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>', html, re.I | re.S)
+              scripts = re.findall(r'<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, re.I | re.S)
               if scripts:
                   target = Path("/tmp") / (Path(filename).stem + "-inline.js")
-                  target.write_text("\\n".join(scripts), encoding="utf-8")
+                  target.write_text("\n".join(scripts), encoding="utf-8")
                   print(f"{filename}: extracted {len(scripts)} inline script(s)")
-                  import subprocess
                   subprocess.run(["node", "--check", str(target)], check=True)
               else:
                   print(f"{filename}: no inline scripts to validate")
